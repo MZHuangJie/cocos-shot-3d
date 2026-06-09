@@ -1,0 +1,12 @@
+{
+  "name": "cc-3D",
+  "uuid": "551b06ed-29ac-45a6-b20a-9780246ae149",
+  "creator": {
+    "version": "3.8.8"
+  },
+  "devDependencies": {
+    "eslint": "^10.4.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.61.0"
+  }
+}
