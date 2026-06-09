@@ -1,6 +1,6 @@
 # 🏗️ Cocos Creator 模块化架构设计
 
-> 基于 Python 的 `interface → main → mgr → ui` 分层思想，适配 Cocos Creator 3.x。
+> `interface → main → mgr → ui` 分层思想。
 
 ---
 
@@ -47,7 +47,7 @@ assets/Scripts/
 
 ```typescript
 // ❌ 传统 Cocos
-const bag = find('Canvas/BagPanel')?.getComponent(BagPanel);
+const bag = find("Canvas/BagPanel")?.getComponent(BagPanel);
 bag?.addItem(sword);
 
 // ✅ Module 系统
@@ -59,57 +59,70 @@ module.bag.addItem(sword);
 **`core/module.ts`** — 全局注册表
 
 ```typescript
-import { IBagMain } from '../Bag/bag_interface';
-import { IItemMain } from '../Item/item_interface';
-import { IUiMain } from '../Ui/ui_interface';
+import { IBagMain } from "../Bag/bag_interface";
+import { IItemMain } from "../Item/item_interface";
+import { IUiMain } from "../Ui/ui_interface";
 
 export interface IModuleRegistry {
-  readonly bag: IBagMain;
-  readonly item: IItemMain;
-  readonly ui: IUiMain;
+	readonly bag: IBagMain;
+	readonly item: IItemMain;
+	readonly ui: IUiMain;
 }
 
 class ModuleRegistry implements IModuleRegistry {
-  private static _bag!: IBagMain;
-  private static _item!: IItemMain;
-  private static _ui!: IUiMain;
+	private static _bag!: IBagMain;
+	private static _item!: IItemMain;
+	private static _ui!: IUiMain;
 
-  get bag()  { return ModuleRegistry._bag; }
-  get item() { return ModuleRegistry._item; }
-  get ui()   { return ModuleRegistry._ui; }
+	get bag() {
+		return ModuleRegistry._bag;
+	}
+	get item() {
+		return ModuleRegistry._item;
+	}
+	get ui() {
+		return ModuleRegistry._ui;
+	}
 
-  static register<K extends keyof IModuleRegistry>(key: K, instance: IModuleRegistry[K]) {
-    (ModuleRegistry as unknown as Record<string, unknown>)['_' + String(key).toLowerCase()] = instance;
-  }
+	static register<K extends keyof IModuleRegistry>(
+		key: K,
+		instance: IModuleRegistry[K],
+	) {
+		(ModuleRegistry as unknown as Record<string, unknown>)[
+			"_" + String(key).toLowerCase()
+		] = instance;
+	}
 }
 
 export const module: IModuleRegistry = new ModuleRegistry();
 export { ModuleRegistry };
 Object.assign(globalThis, { module });
 
-declare global { const module: IModuleRegistry; }
+declare global {
+	const module: IModuleRegistry;
+}
 export {};
 ```
 
 **`Bag/bag_main.ts`** — 声明 + 注册
 
 ```typescript
-import { ModuleRegistry } from '../core/module';
-import { EventBus } from '../core/event_bus';
+import { ModuleRegistry } from "../core/module";
+import { EventBus } from "../core/event_bus";
 
 export class BagMain implements IBagMain {
-  private _mgr: IBagMgr;
+	private _mgr: IBagMgr;
 
-  constructor() {
-    this._mgr = new BagMgr();
-    ModuleRegistry.register('bag', this);
-  }
+	constructor() {
+		this._mgr = new BagMgr();
+		ModuleRegistry.register("bag", this);
+	}
 
-  addItem(item: Item): AddResult {
-    const r = this._mgr.addItem(item);
-    if (r.success) EventBus.emit('bag_changed');
-    return r;
-  }
+	addItem(item: Item): AddResult {
+		const r = this._mgr.addItem(item);
+		if (r.success) EventBus.emit("bag_changed");
+		return r;
+	}
 }
 ```
 
@@ -130,21 +143,21 @@ onLoad() {
 ### 使用方式
 
 ```typescript
-module.item.create(1001, 5);          // 创建 5 把铁剑
-module.bag.addItem(sword);            // 入包 → { success: true, slot: 3 }
-module.bag.hasItem(1001);             // → true
-module.ui.openDialog('确定删除？', cb);
+module.item.create(1001, 5); // 创建 5 把铁剑
+module.bag.addItem(sword); // 入包 → { success: true, slot: 3 }
+module.bag.hasItem(1001); // → true
+module.ui.openDialog("确定删除？", cb);
 ```
 
 ### 四层分离
 
-| 层 | 职责 | 依赖 |
-|---|------|------|
-| `_config.ts` | 类型 + 常量 | 无 |
-| `_interface.ts` | 接口定义 | 无 |
-| `_main.ts` | 声明 + 注册 + 事件触发 | 接口 + mgr + ModuleRegistry + EventBus |
-| `_mgr.ts` | 核心逻辑 + 数据管理 | 接口 + config（零 Cocos 依赖） |
-| `_panel.ts` | UI 渲染 + 交互 | Cocos Component + module |
+| 层              | 职责                   | 依赖                                   |
+| --------------- | ---------------------- | -------------------------------------- |
+| `_config.ts`    | 类型 + 常量            | 无                                     |
+| `_interface.ts` | 接口定义               | 无                                     |
+| `_main.ts`      | 声明 + 注册 + 事件触发 | 接口 + mgr + ModuleRegistry + EventBus |
+| `_mgr.ts`       | 核心逻辑 + 数据管理    | 接口 + config（零 Cocos 依赖）         |
+| `_panel.ts`     | UI 渲染 + 交互         | Cocos Component + module               |
 
 ---
 
@@ -159,12 +172,13 @@ Item 模块不存物品实例，只负责"字典查词"。
 
 ```typescript
 // Item/item_config.ts
-import type { info_item } from '../../Data/info_item';
+import type { info_item } from "../../Data/info_item";
 
-export type ItemConfig = info_item;               // 配置表字段
+export type ItemConfig = info_item; // 配置表字段
 
-export interface Item extends ItemConfig {          // 运行时实例
-  count: number;
+export interface Item extends ItemConfig {
+	// 运行时实例
+	count: number;
 }
 ```
 
@@ -173,9 +187,9 @@ export interface Item extends ItemConfig {          // 运行时实例
 ```typescript
 // Item/item_interface.ts
 export interface IItemMain {
-  getConfig(id: number): ItemConfig | undefined;
-  create(id: number, count?: number): Item | null;
-  isStackable(id: number): boolean;
+	getConfig(id: number): ItemConfig | undefined;
+	create(id: number, count?: number): Item | null;
+	isStackable(id: number): boolean;
 }
 ```
 
@@ -183,31 +197,31 @@ export interface IItemMain {
 
 ```typescript
 // Item/item_mgr.ts
-import { get_item_cfg } from '../../Data/info_item';
+import { get_item_cfg } from "../../Data/info_item";
 
 export class ItemMgr implements IItemMain {
-  getConfig(id: number): ItemConfig | undefined {
-    return get_item_cfg(id);
-  }
+	getConfig(id: number): ItemConfig | undefined {
+		return get_item_cfg(id);
+	}
 
-  create(id: number, count = 1): Item | null {
-    const cfg = this.getConfig(id);
-    return cfg ? { ...cfg, count } : null;
-  }
+	create(id: number, count = 1): Item | null {
+		const cfg = this.getConfig(id);
+		return cfg ? { ...cfg, count } : null;
+	}
 
-  isStackable(id: number): boolean {
-    const cfg = this.getConfig(id);
-    return cfg ? cfg.maxStack > 1 : false;
-  }
+	isStackable(id: number): boolean {
+		const cfg = this.getConfig(id);
+		return cfg ? cfg.maxStack > 1 : false;
+	}
 }
 ```
 
 ### 使用
 
 ```typescript
-const cfg = module.item.getConfig(1001);    // → ItemConfig（不含 count）
-const item = module.item.create(1001, 5);   // → Item（含 count）
-module.item.isStackable(1001);              // → boolean
+const cfg = module.item.getConfig(1001); // → ItemConfig（不含 count）
+const item = module.item.create(1001, 5); // → Item（含 count）
+module.item.isStackable(1001); // → boolean
 ```
 
 ---
@@ -222,15 +236,18 @@ export const MAX_SLOTS = 30;
 
 // Bag/bag_interface.ts
 export interface AddResult {
-  success: boolean;
-  remaining: number;   // 未装下的数量
-  slot?: number;        // 装到了哪个格子
+	success: boolean;
+	remaining: number; // 未装下的数量
+	slot?: number; // 装到了哪个格子
 }
 
-export interface BagSlotInfo { itemId: number; count: number; }
+export interface BagSlotInfo {
+	itemId: number;
+	count: number;
+}
 
 export interface BagSaveData {
-  slots: ({ itemId: number; count: number } | null)[];
+	slots: ({ itemId: number; count: number } | null)[];
 }
 ```
 
@@ -285,7 +302,7 @@ module.ui.openFrame(FRAME_CHARACTER);
 module.ui.switchFramePanel(FRAME_CHARACTER, PANEL_EQUIP);
 module.ui.closeFrame(FRAME_CHARACTER);
 
-module.ui.showTips('获得金币 x100');
+module.ui.showTips("获得金币 x100");
 module.ui.showLoading();
 module.ui.hideLoading();
 ```
@@ -309,20 +326,20 @@ PanelConfig.mutePanels    →  同 Canvas 内 Panel 互斥
 
 ```typescript
 // 监听
-EventBus.on('bag_changed', this.refresh, this);
-EventBus.once('game_start', this.onStart, this);
+EventBus.on("bag_changed", this.refresh, this);
+EventBus.once("game_start", this.onStart, this);
 
 // 发射
-EventBus.emit('bag_changed');
-EventBus.emit('enemy_die', enemy, killer);
+EventBus.emit("bag_changed");
+EventBus.emit("enemy_die", enemy, killer);
 
 // 取消
-EventBus.off('bag_changed', this.refresh, this);   // 单个
-EventBus.offAll('bag_changed');                      // 全部
+EventBus.off("bag_changed", this.refresh, this); // 单个
+EventBus.offAll("bag_changed"); // 全部
 
 // 调试
-EventBus.debug();  // { bag_changed: 3, enemy_die: 1 }
-EventBus.clear();  // 一键清空
+EventBus.debug(); // { bag_changed: 3, enemy_die: 1 }
+EventBus.clear(); // 一键清空
 ```
 
 **完整实现见 `core/event_bus.ts`**
@@ -346,27 +363,27 @@ EventBus.clear();  // 一键清空
 
 ```typescript
 // 常量（有智能提示）
-import * as Const from '../config/info_item_const';
+import * as Const from "../config/info_item_const";
 module.item.create(Const.ITEM_SWORD, 5);
 
 // 数据（接口类型自动推断）
-import panelConfigs from '../config/info_panel';
-const cfg = panelConfigs['101'];   // cfg.panelName ✅
+import panelConfigs from "../config/info_panel";
+const cfg = panelConfigs["101"]; // cfg.panelName ✅
 ```
 
 ---
 
 ## 📏 号段规划
 
-| 号段 | 用途 |
-|------|------|
-| 101 - 199 | 角色相关 Panel |
-| 201 - 299 | 弹窗 Dialog |
-| 301 - 399 | 商城 |
-| 901 - 999 | 系统级 Panel |
-| 1001 - 1099 | HUD 组件 |
-| 10 - 19 | Frame |
-| 10001 - 19999 | 物品 |
+| 号段          | 用途           |
+| ------------- | -------------- |
+| 101 - 199     | 角色相关 Panel |
+| 201 - 299     | 弹窗 Dialog    |
+| 301 - 399     | 商城           |
+| 901 - 999     | 系统级 Panel   |
+| 1001 - 1099   | HUD 组件       |
+| 10 - 19       | Frame          |
+| 10001 - 19999 | 物品           |
 
 ---
 
@@ -377,4 +394,4 @@ const cfg = panelConfigs['101'];   // cfg.panelName ✅
 3. **跨模块走 module** → 不 `find()`，不 `getComponent()`
 4. **配置表驱动** → 数值不进代码，Excel → `.ts` 内联数据 + 常量
 5. **Item 只查询不操作** → 配置表数据归 Item，容器操作归 Bag
-6. **Canvas 不自互斥** → 同 Canvas 内互斥由 Panel 的 `mutePanels` 管理
+6. **Panel互斥** → 同 Canvas 内互斥由 Panel 的 `mutePanels` 管理
