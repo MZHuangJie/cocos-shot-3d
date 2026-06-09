@@ -12,7 +12,7 @@ export interface info_frame {
   canvasId: number;
   index: number;
   defaultPanelId: number;
-  panels: string[];
+  panels: number[];
   openSfx: string;
 }
 
